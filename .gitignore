@@ -1,8 +1,7 @@
 .venv/
 .cache/
 .download-archive.txt
-__pycache__/
 Music Files/
-.thumbnails/
+*.exe
 *.part
 *.ytdl

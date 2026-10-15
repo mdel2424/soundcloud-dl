@@ -1,3 +1,0 @@
-# Re-running setup.sh upgrades to the latest available release.
-# This minimum includes the recent SoundCloud extractor updates.
-yt-dlp[default]>=2026.8.19
