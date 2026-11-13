@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
+usage() {
+    cat <<'EOF'
+Usage: ./reposts.sh [yt-dlp options]
+       ./reposts.sh --update
+
+Download individual tracks from all reposts at
+https://soundcloud.com/your-soundcloud-handle/reposts as MP3 with metadata and cover art.
+Reposted playlists are skipped; the order is the one SoundCloud returns.
+Files go to "Music Files/Reposts" beside this script, even from another directory.
+The download archive is not used; all reposts are processed on every run.
+
+Examples:
+  ./reposts.sh
+  ./reposts.sh --simulate
+  ./reposts.sh -P "$HOME/Music"
+  ./reposts.sh --cookies-from-browser firefox
+  ./reposts.sh --update
+
+Run --update to install or update yt-dlp in this folder's .venv.
+Requires Python 3.10+ with venv support, plus native ffmpeg and ffprobe.
+Ubuntu/Debian: sudo apt install python3 python3-venv ffmpeg
+The reposts URL is fixed in this script; all playlist positions are included.
+EOF
+}
+
+python="$project_dir/.venv/bin/python"
+case "${1:-}" in
+    -h|--help)
+        usage
+        exit 0
+        ;;
+    -U|--update)
+        if [[ $# -ne 1 ]]; then
+            usage >&2
+            exit 2
+        fi
+        if ! command -v python3 >/dev/null 2>&1 ||
+            ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+            printf 'Python 3.10+ is required.\n' >&2
+            exit 1
+        fi
+        if [[ ! -x "$python" ]] || ! "$python" -m pip --version >/dev/null 2>&1; then
+            if ! python3 -m venv "$project_dir/.venv"; then
+                printf 'Install Python venv support (python3-venv on Ubuntu/Debian), then retry.\n' >&2
+                exit 1
+            fi
+        fi
+        exec "$python" -m pip install --upgrade --pre yt-dlp
+        ;;
+esac
+
+if [[ -x "$python" ]] && "$python" -c 'import yt_dlp' >/dev/null 2>&1; then
+    downloader=("$python" -m yt_dlp)
+elif command -v yt-dlp >/dev/null 2>&1; then
+    downloader=(yt-dlp)
+else
+    printf 'yt-dlp is missing. Run this script with --update first.\n' >&2
+    exit 1
+fi
+
+# Only allow entries whose parent collection is the reposts page, skipping reposted sets.
+exec "${downloader[@]}" \
+    --ignore-config \
+    --use-extractors 'soundcloud.*,generic' \
+    --no-abort-on-error \
+    --format 'bestaudio/best' \
+    --extract-audio \
+    --audio-format mp3 \
+    --audio-quality 0 \
+    --embed-metadata \
+    --embed-thumbnail \
+    --convert-thumbnails jpg \
+    --paths "$project_dir/Music Files/Reposts" \
+    --output '%(uploader,artist|Unknown).60B - %(title).120B [%(id)s].%(ext)s' \
+    --cache-dir "$project_dir/.cache/yt-dlp" \
+    "$@" \
+    --playlist-items '1:' \
+    --match-filters 'playlist_webpage_url = https://soundcloud.com/your-soundcloud-handle/reposts' \
+    'https://soundcloud.com/your-soundcloud-handle/reposts'
