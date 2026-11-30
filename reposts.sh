@@ -8,8 +8,8 @@ usage() {
 Usage: ./reposts.sh [yt-dlp options]
        ./reposts.sh --update
 
-Download individual tracks from all reposts at
-https://soundcloud.com/your-soundcloud-handle/reposts as MP3 with metadata and cover art.
+Download individual tracks from all SoundCloud reposts as MP3 with metadata
+and cover art.
 Reposted playlists are skipped; the order is the one SoundCloud returns.
 Files go to "Music Files/Reposts" beside this script, even from another directory.
 The download archive is not used; all reposts are processed on every run.
@@ -24,7 +24,7 @@ Examples:
 Run --update to install or update yt-dlp in this folder's .venv.
 Requires Python 3.10+ with venv support, plus native ffmpeg and ffprobe.
 Ubuntu/Debian: sudo apt install python3 python3-venv ffmpeg
-The reposts URL is fixed in this script; all playlist positions are included.
+Put your SoundCloud profile handle in .soundcloud-user beside this script.
 EOF
 }
 
@@ -54,6 +54,18 @@ case "${1:-}" in
         ;;
 esac
 
+handle_file="$project_dir/.soundcloud-user"
+if [[ ! -r "$handle_file" ]]; then
+    printf 'Create .soundcloud-user beside this script with your SoundCloud profile handle.\n' >&2
+    exit 2
+fi
+handle=$(< "$handle_file")
+if [[ ! "$handle" =~ ^[A-Za-z0-9_-]+$ ]]; then
+    printf '.soundcloud-user must contain a SoundCloud profile handle by itself.\n' >&2
+    exit 2
+fi
+collection_url="https://soundcloud.com/$handle/reposts"
+
 if [[ -x "$python" ]] && "$python" -c 'import yt_dlp' >/dev/null 2>&1; then
     downloader=("$python" -m yt_dlp)
 elif command -v yt-dlp >/dev/null 2>&1; then
@@ -80,5 +92,5 @@ exec "${downloader[@]}" \
     --cache-dir "$project_dir/.cache/yt-dlp" \
     "$@" \
     --playlist-items '1:' \
-    --match-filters 'playlist_webpage_url = https://soundcloud.com/your-soundcloud-handle/reposts' \
-    'https://soundcloud.com/your-soundcloud-handle/reposts'
+    --match-filters "playlist_webpage_url = $collection_url" \
+    "$collection_url"

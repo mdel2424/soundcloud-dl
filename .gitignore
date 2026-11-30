@@ -1,6 +1,7 @@
 .venv/
 .cache/
 .download-archive.txt
+/.soundcloud-user
 Music Files/
 *.exe
 *.part

@@ -5,26 +5,26 @@ project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
     cat <<'EOF'
-Usage: ./download.sh [yt-dlp options]
-       ./download.sh --update
+Usage: ./likes.sh [yt-dlp options]
+       ./likes.sh --update
 
-Download individual tracks from the first 300 likes at
-https://soundcloud.com/your-soundcloud-handle/likes as MP3 with metadata and cover art.
+Download individual tracks from the first 300 SoundCloud likes as MP3 with
+metadata and cover art.
 Liked playlists are skipped; the order is the one SoundCloud returns.
 Files go to "Music Files/Downloads" beside this script, even from another directory.
 Completed tracks are recorded in .download-archive.txt and skipped on later runs.
 
 Examples:
-  ./download.sh
-  ./download.sh --simulate
-  ./download.sh -P "$HOME/Music"
-  ./download.sh --cookies-from-browser firefox
-  ./download.sh --update
+  ./likes.sh
+  ./likes.sh --simulate
+  ./likes.sh -P "$HOME/Music"
+  ./likes.sh --cookies-from-browser firefox
+  ./likes.sh --update
 
 Run --update to install or update yt-dlp in this folder's .venv.
 Requires Python 3.10+ with venv support, plus native ffmpeg and ffprobe.
 Ubuntu/Debian: sudo apt install python3 python3-venv ffmpeg
-The likes URL and playlist positions 1-300 are fixed in this script.
+Put your SoundCloud profile handle in .soundcloud-user beside this script.
 EOF
 }
 
@@ -54,6 +54,18 @@ case "${1:-}" in
         ;;
 esac
 
+handle_file="$project_dir/.soundcloud-user"
+if [[ ! -r "$handle_file" ]]; then
+    printf 'Create .soundcloud-user beside this script with your SoundCloud profile handle.\n' >&2
+    exit 2
+fi
+handle=$(< "$handle_file")
+if [[ ! "$handle" =~ ^[A-Za-z0-9_-]+$ ]]; then
+    printf '.soundcloud-user must contain a SoundCloud profile handle by itself.\n' >&2
+    exit 2
+fi
+collection_url="https://soundcloud.com/$handle/likes"
+
 if [[ -x "$python" ]] && "$python" -c 'import yt_dlp' >/dev/null 2>&1; then
     downloader=("$python" -m yt_dlp)
 elif command -v yt-dlp >/dev/null 2>&1; then
@@ -82,5 +94,5 @@ exec "${downloader[@]}" \
     --cache-dir "$project_dir/.cache/yt-dlp" \
     "$@" \
     --playlist-items '1:300' \
-    --match-filters 'playlist_webpage_url = https://soundcloud.com/your-soundcloud-handle/likes' \
-    'https://soundcloud.com/your-soundcloud-handle/likes'
+    --match-filters "playlist_webpage_url = $collection_url" \
+    "$collection_url"
