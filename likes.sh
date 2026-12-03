@@ -89,7 +89,7 @@ exec "${downloader[@]}" \
     --embed-thumbnail \
     --convert-thumbnails jpg \
     --paths "$project_dir/Music Files/Downloads" \
-    --output '%(uploader,artist|Unknown).60B - %(title).120B [%(id)s].%(ext)s' \
+    --output '%(uploader,artist|Unknown).60B - %(title).120B.%(ext)s' \
     --download-archive "$project_dir/.download-archive.txt" \
     --cache-dir "$project_dir/.cache/yt-dlp" \
     "$@" \

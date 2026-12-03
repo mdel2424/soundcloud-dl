@@ -88,7 +88,7 @@ exec "${downloader[@]}" \
     --embed-thumbnail \
     --convert-thumbnails jpg \
     --paths "$project_dir/Music Files/Reposts" \
-    --output '%(uploader,artist|Unknown).60B - %(title).120B [%(id)s].%(ext)s' \
+    --output '%(uploader,artist|Unknown).60B - %(title).120B.%(ext)s' \
     --cache-dir "$project_dir/.cache/yt-dlp" \
     "$@" \
     --playlist-items '1:' \
